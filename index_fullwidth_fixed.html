@@ -1,0 +1,1207 @@
+from pathlib import Path
+
+html = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SoftLedger — Full System with Reports</title>
+<style>
+:root{
+  --bg: #020617;
+  --bg2:#050816;
+  --card: #0b1220;
+  --muted: #94a3b8;
+  --accent: #06b6d4;
+  --accent2:#7c3aed;
+  --danger:#ef4444;
+  --radius:12px;
+  --shadow:0 10px 35px rgba(15,23,42,0.8);
+  font-family: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{display:block;margin:0;padding:0;width:100%;background:radial-gradient(circle at top,var(--bg2) 0,var(--bg) 55%,#000 100%);color:#e5e7eb}
+body{display:block;margin:0;padding:0;width:100%;background:radial-gradient(circle at top,var(--bg2) 0,var(--bg) 55%,#000 100%);color:#e5e7eb}
+.app{width:100%;max-width:100%;display:flex;gap:20px;padding:0;margin:0}
+.card{background:linear-gradient(145deg,rgba(15,23,42,0.96),rgba(15,23,42,0.9));border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);border:1px solid rgba(148,163,184,0.12)}
+.sidebar{width:250px;display:flex;flex-direction:column;gap:16px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;border-radius:14px;background:conic-gradient(from 140deg,var(--accent),var(--accent2),#22c55e,var(--accent));display:flex;align-items:center;justify-content:center;font-weight:800;color:#020617;font-size:18px}
+.small{font-size:12px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.nav button{border:0;border-radius:10px;padding:9px 10px;text-align:left;font-size:14px;background:transparent;color:var(--muted);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.nav button.active{background:rgba(15,23,42,0.9);color:#e5e7eb;border:1px solid rgba(148,163,184,0.4)}
+.nav-sub{margin-left:12px;margin-top:4px;display:flex;flex-direction:column;gap:4px}
+.nav-sub button{font-size:12px;padding:6px 9px}
+.main{flex:1;display:flex;flex-direction:column;gap:16px}
+.topbar{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:rgba(15,23,42,0.96);border-radius:999px;padding:7px 12px;border:1px solid rgba(148,163,184,0.25)}
+.search input{flex:1;border:0;background:transparent;outline:none;color:#e5e7eb;font-size:13px}
+.btn{border:0;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#020617;box-shadow:0 0 0 1px rgba(15,23,42,0.9)}
+.btn-ghost{border-radius:999px;border:1px solid rgba(148,163,184,0.4);background:transparent;color:var(--muted);padding:5px 9px;font-size:11px;cursor:pointer}
+.btn-ghost:hover{border-color:var(--accent);color:#e5e7eb}
+.section{display:none}
+.section.active{display:block}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{display:flex;flex-direction:column;gap:4px}
+.kpi .label{font-size:12px;color:var(--muted)}
+.kpi .value{font-size:20px;font-weight:700}
+.progress{height:8px;border-radius:999px;background:#020617;overflow:hidden}
+.progress-inner{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+.row{display:flex;gap:12px;margin-top:10px}
+.col{flex:1}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.list-item{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-radius:10px;background:rgba(15,23,42,0.96);font-size:13px;border:1px solid rgba(30,64,175,0.4)}
+.tag{padding:3px 8px;border-radius:999px;font-size:11px;background:rgba(15,23,42,1);color:var(--muted);border:1px solid rgba(148,163,184,0.4)}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
+th,td{padding:6px 6px;text-align:left;border-bottom:1px solid rgba(30,41,59,0.8)}
+th{font-size:11px;color:var(--muted);font-weight:500}
+tbody tr:hover{background:rgba(15,23,42,0.85)}
+.status-pending{color:#fbbf24}
+.status-completed{color:#22c55e}
+.status-review{color:#38bdf8}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(15,23,42,1);border:1px solid rgba(148,163,184,0.5)}
+.file-row{display:flex;justify-content:space-between;align-items:center;padding:5px 7px;border-radius:8px;background:rgba(15,23,42,0.96);margin-top:4px;font-size:12px}
+.checkbox-row{margin-top:4px;font-size:12px}
+.checkbox-row label{margin-right:10px}
+.input-small{border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(15,23,42,0.95);color:#e5e7eb;font-size:11px;padding:4px 6px;width:100%}
+.flex{display:flex;align-items:center}
+.flex-between{display:flex;align-items:center;justify-content:space-between}
+.gap-4{gap:4px}
+.gap-6{gap:6px}
+.mt-4{margin-top:4px}
+.mt-6{margin-top:6px}
+.mt-8{margin-top:8px}
+.mt-10{margin-top:10px}
+.bad-pill{padding:2px 7px;border-radius:999px;font-size:10px;border:1px solid rgba(148,163,184,0.4);color:var(--muted)}
+.chip-tabs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip-tabs button{border-radius:999px;border:1px solid rgba(148,163,184,0.4);background:transparent;color:var(--muted);font-size:11px;padding:4px 9px;cursor:pointer}
+.chip-tabs button.active{border-color:var(--accent);color:#e5e7eb;background:rgba(15,23,42,0.9)}
+.report-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 4px}
+.report-toolbar .left{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.report-toolbar .right{display:flex;gap:6px;align-items:center}
+select{background:rgba(15,23,42,0.95);color:#e5e7eb;border-radius:8px;border:1px solid rgba(148,163,184,0.4);font-size:11px;padding:4px 6px}
+@media(max-width:1024px){
+  body{display:block;margin:0;padding:0;width:100%;background:radial-gradient(circle at top,var(--bg2) 0,var(--bg) 55%,#000 100%);color:#e5e7eb}
+  .app{width:100%;max-width:100%;display:flex;gap:20px;padding:0;margin:0}
+  .sidebar{width:100%;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:flex-start}
+}
+@media(max-width:720px){
+  .row{flex-direction:column}
+  .grid4{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar card">
+    <div class="brand">
+      <div class="logo">SL</div>
+      <div>
+        <div style="font-size:15px;font-weight:700">SoftLedger</div>
+        <div class="small">Internal Control Panel</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button data-section="dashboard" class="active">Dashboard</button>
+      <button data-section="accounts">Accounts</button>
+      <div class="nav-sub">
+        <button data-section="accounts" data-sub="base">• Main</button>
+        <button data-section="accounts" data-sub="tasks">• Party Checklist</button>
+      </div>
+      <button data-section="itr">ITR Files</button>
+      <button data-section="tds">TDS Filing</button>
+      <button data-section="employees">Employees</button>
+      <button data-section="reports">Reports ▾</button>
+      <div class="nav-sub">
+        <button data-section="reports" data-report-view="employee">• Employee-wise Pending</button>
+        <button data-section="reports" data-report-view="party">• Party-wise Pending</button>
+        <button data-section="reports" data-report-view="head">• Head-wise Pending</button>
+        <button data-section="reports" data-report-view="search">• Smart Search</button>
+      </div>
+    </nav>
+    <div class="small" style="margin-top:auto">
+      <div>Logged in as <b>Demo User</b></div>
+      <div style="margin-top:6px">Storage: <span id="storage-label">Memory only</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar card">
+      <div class="search">
+        <span class="small">Search</span>
+        <input id="globalSearch" placeholder="Party, client, employee, task..." />
+      </div>
+      <button class="btn" id="btnSave">Save</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="section card active">
+      <div class="flex-between">
+        <h2 style="font-size:18px">Dashboard</h2>
+        <span class="small">Overall firm status</span>
+      </div>
+      <div class="grid4 mt-8">
+        <div class="card kpi">
+          <span class="label">Accounts</span>
+          <span class="value" id="kpi-acc">0/0</span>
+          <span class="small">Completed / Total</span>
+          <div class="progress"><div id="kpi-acc-bar" class="progress-inner"></div></div>
+        </div>
+        <div class="card kpi">
+          <span class="label">ITR</span>
+          <span class="value" id="kpi-itr">0/0</span>
+          <span class="small">Completed / Total</span>
+          <div class="progress"><div id="kpi-itr-bar" class="progress-inner"></div></div>
+        </div>
+        <div class="card kpi">
+          <span class="label">TDS</span>
+          <span class="value" id="kpi-tds">0/0</span>
+          <span class="small">Completed / Total</span>
+          <div class="progress"><div id="kpi-tds-bar" class="progress-inner"></div></div>
+        </div>
+        <div class="card kpi">
+          <span class="label">Employees</span>
+          <span class="value" id="kpi-emp">0</span>
+          <span class="small">Team members</span>
+          <div class="progress"><div id="kpi-emp-bar" class="progress-inner"></div></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col card">
+          <div class="flex-between">
+            <h3 style="font-size:14px">Recent Activity</h3>
+          </div>
+          <div id="activityList" class="list mt-4"></div>
+        </div>
+        <div class="col card" style="max-width:300px">
+          <h3 style="font-size:14px">Summary</h3>
+          <div class="list mt-4">
+            <div class="list-item">
+              <span>Total clients</span>
+              <span class="badge" id="summary-clients">0</span>
+            </div>
+            <div class="list-item">
+              <span>Pending tasks</span>
+              <span class="badge" id="summary-pending">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCOUNTS -->
+    <section id="accounts" class="section card">
+      <div class="flex-between">
+        <h2 style="font-size:18px">Accounts</h2>
+        <div class="flex gap-6">
+          <button class="btn-ghost" id="btnAddAccount">+ Add Account</button>
+          <button class="btn-ghost" id="btnAddAccTask">+ Add Task to Party</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <h3 style="font-size:14px" class="mt-4">Accounts List</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Party</th>
+                <th>Assigned</th>
+                <th>Status</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="tblAccList"></tbody>
+          </table>
+        </div>
+        <div class="col">
+          <h3 style="font-size:14px" class="mt-4">Party Checklist (quick view)</h3>
+          <div id="accChecklistQuick" class="list mt-4"></div>
+        </div>
+      </div>
+
+      <div class="row mt-8">
+        <div class="col">
+          <h3 style="font-size:14px">Party Tasks (detailed)</h3>
+          <div class="small mt-4">Select party:</div>
+          <select id="selTaskParty"></select>
+          <div class="report-toolbar mt-4">
+            <div class="left small">Tasks for selected party</div>
+            <div class="right">
+              <button class="btn-ghost" id="btnAccTaskAddRow">+ New Task</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Status</th>
+                <th>Received By</th>
+                <th>Received</th>
+                <th>From</th>
+                <th>To</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tblPartyTasks"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ITR -->
+    <section id="itr" class="section card">
+      <div class="flex-between">
+        <h2 style="font-size:18px">ITR Files</h2>
+        <button class="btn-ghost" id="btnAddItr">+ Add ITR</button>
+      </div>
+      <div class="row">
+        <div class="col">
+          <h3 style="font-size:14px" class="mt-4">ITR Status List</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Type</th>
+                <th>Mobile</th>
+                <th>PAN</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tblItr"></tbody>
+          </table>
+        </div>
+        <div class="col">
+          <h3 style="font-size:14px" class="mt-4">ITR Checklist</h3>
+          <div id="itrChecklist" class="list mt-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TDS -->
+    <section id="tds" class="section card">
+      <div class="flex-between">
+        <h2 style="font-size:18px">TDS Filing</h2>
+        <button class="btn-ghost" id="btnAddTds">+ Add TDS</button>
+      </div>
+      <div class="row">
+        <div class="col">
+          <h3 style="font-size:14px" class="mt-4">TDS List</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Quarter</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tblTds"></tbody>
+          </table>
+        </div>
+        <div class="col">
+          <h3 style="font-size:14px" class="mt-4">Quick View</h3>
+          <div id="tdsQuick" class="list mt-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMPLOYEES -->
+    <section id="employees" class="section card">
+      <h2 style="font-size:18px">Employees</h2>
+      <div class="row">
+        <div class="col">
+          <h3 style="font-size:14px" class="mt-4">Team</h3>
+          <div id="empList" class="list mt-4"></div>
+        </div>
+        <div class="col">
+          <h3 style="font-size:14px" class="mt-4">Work Progress</h3>
+          <div id="empBars" class="mt-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="reports" class="section card">
+      <div class="flex-between">
+        <h2 style="font-size:18px">Reports</h2>
+        <span class="small">Default: Employee-wise Pending</span>
+      </div>
+
+      <div class="chip-tabs" id="reportTabs">
+        <button data-view="employee" class="active">Employee-wise</button>
+        <button data-view="party">Party-wise</button>
+        <button data-view="head">Head-wise</button>
+        <button data-view="search">Smart Search</button>
+      </div>
+
+      <!-- Employee-wise -->
+      <div id="report-employee" class="mt-8">
+        <div class="report-toolbar">
+          <div class="left small">Pending tasks grouped by employee</div>
+          <div class="right">
+            <button class="btn-ghost" onclick="exportCurrentTable('employee','pdf')">PDF</button>
+            <button class="btn-ghost" onclick="exportCurrentTable('employee','word')">Word</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Pending Tasks</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tblRepEmp"></tbody>
+        </table>
+        <div class="mt-8 small">Details:</div>
+        <table class="mt-4">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Party</th>
+              <th>Task</th>
+              <th>Status</th>
+              <th>Received By</th>
+              <th>Received</th>
+              <th>From</th>
+              <th>To</th>
+            </tr>
+          </thead>
+          <tbody id="tblRepEmpDetail"></tbody>
+        </table>
+      </div>
+
+      <!-- Party-wise -->
+      <div id="report-party" class="mt-8" style="display:none">
+        <div class="report-toolbar">
+          <div class="left">
+            <span class="small">Search party:</span>
+            <input id="repPartySearch" class="input-small" placeholder="Type party name..." />
+          </div>
+          <div class="right">
+            <button class="btn-ghost" onclick="exportCurrentTable('party','pdf')">PDF</button>
+            <button class="btn-ghost" onclick="exportCurrentTable('party','word')">Word</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Party</th>
+              <th>Pending Tasks</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tblRepParty"></tbody>
+        </table>
+        <div class="mt-8 small">Details:</div>
+        <table class="mt-4">
+          <thead>
+            <tr>
+              <th>Party</th>
+              <th>Task</th>
+              <th>Status</th>
+              <th>Received By</th>
+              <th>Received</th>
+              <th>From</th>
+              <th>To</th>
+            </tr>
+          </thead>
+          <tbody id="tblRepPartyDetail"></tbody>
+        </table>
+      </div>
+
+      <!-- Head-wise -->
+      <div id="report-head" class="mt-8" style="display:none">
+        <div class="report-toolbar">
+          <div class="left">
+            <span class="small">Select head:</span>
+            <select id="repHeadSelect">
+              <option value="sales">Sales</option>
+              <option value="purchase">Purchase</option>
+              <option value="commission">Commission</option>
+              <option value="bank">Bank</option>
+              <option value="ledger">Ledger</option>
+              <option value="gst">GST</option>
+              <option value="itr">ITR</option>
+              <option value="tds">TDS</option>
+            </select>
+          </div>
+          <div class="right">
+            <button class="btn-ghost" onclick="exportCurrentTable('head','pdf')">PDF</button>
+            <button class="btn-ghost" onclick="exportCurrentTable('head','word')">Word</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Head</th>
+              <th>Party</th>
+              <th>Task</th>
+              <th>Status</th>
+              <th>Assigned</th>
+              <th>Received By</th>
+              <th>From</th>
+              <th>To</th>
+            </tr>
+          </thead>
+          <tbody id="tblRepHead"></tbody>
+        </table>
+      </div>
+
+      <!-- Smart Search -->
+      <div id="report-search" class="mt-8" style="display:none">
+        <div class="report-toolbar">
+          <div class="left">
+            <span class="small">Search:</span>
+            <input id="repSearchTerm" class="input-small" placeholder="Party / task / employee..." />
+            <select id="repSearchStatus">
+              <option value="all">All</option>
+              <option value="Pending">Pending</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+          <div class="right">
+            <button class="btn-ghost" onclick="exportCurrentTable('search','pdf')">PDF</button>
+            <button class="btn-ghost" onclick="exportCurrentTable('search','word')">Word</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Party</th>
+              <th>Task</th>
+              <th>Status</th>
+              <th>Assigned</th>
+              <th>Received By</th>
+              <th>Received</th>
+              <th>From</th>
+              <th>To</th>
+            </tr>
+          </thead>
+          <tbody id="tblRepSearch"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// -------- DATA MODEL --------
+const STORE_KEY = "softledger_full_reports_v1";
+const EMPLOYEES = ["Saista","Sam","Harsh"];
+
+const BASE_DATA = {
+  accounts:[
+    {
+      id:1,
+      party:"Ambika Services",
+      assigned:"Saista",
+      status:"Pending",
+      notes:"Bank statement & sales May-June pending",
+      tasks:[
+        {id:101,name:"Sales entry Apr-Jun",status:"Completed",receivedBy:"Sam",receivedDate:"2025-04-15",from:"2025-04-01",to:"2025-06-30"},
+        {id:102,name:"Bank entry Apr-Jun",status:"Pending",receivedBy:"Saista",receivedDate:"2025-05-02",from:"2025-04-01",to:"2025-06-30"},
+        {id:103,name:"TDS return Q1",status:"Pending",receivedBy:"Harsh",receivedDate:"",from:"2025-04-01",to:"2025-06-30"}
+      ]
+    },
+    {
+      id:2,
+      party:"Vardhaman Enviro",
+      assigned:"Sam",
+      status:"Completed",
+      notes:"Books tallied till Sep",
+      tasks:[
+        {id:201,name:"Purchase entry Apr-Sep",status:"Completed",receivedBy:"Sam",receivedDate:"2025-10-05",from:"2025-04-01",to:"2025-09-30"},
+        {id:202,name:"Ledger match FY 24-25",status:"Completed",receivedBy:"Sam",receivedDate:"2025-10-10",from:"2025-04-01",to:"2025-03-31"}
+      ]
+    },
+    {
+      id:3,
+      party:"Hunny Motors",
+      assigned:"Sam",
+      status:"Pending",
+      notes:"Bank & ITR docs pending",
+      tasks:[
+        {id:301,name:"Bank entry Apr-Sep",status:"Pending",receivedBy:"Sam",receivedDate:"",from:"2025-04-01",to:"2025-09-30"},
+        {id:302,name:"ITR docs collection",status:"Pending",receivedBy:"Sam",receivedDate:"",from:"2025-04-01",to:"2025-03-31"}
+      ]
+    },
+    {
+      id:4,
+      party:"Shreeji Enterprise",
+      assigned:"Saista",
+      status:"Completed",
+      notes:"JV & GST done",
+      tasks:[
+        {id:401,name:"GST JV FY 24-25",status:"Completed",receivedBy:"Saista",receivedDate:"2025-09-20",from:"2025-04-01",to:"2025-03-31"}
+      ]
+    },
+    {
+      id:5,
+      party:"Vertex Consultants",
+      assigned:"Harsh",
+      status:"Pending",
+      notes:"Docs & TDS follow-up",
+      tasks:[
+        {id:501,name:"Sales entry Apr-May",status:"Pending",receivedBy:"Harsh",receivedDate:"",from:"2025-04-01",to:"2025-05-31"},
+        {id:502,name:"Commission invoice verification",status:"Pending",receivedBy:"Harsh",receivedDate:"",from:"2025-04-01",to:"2025-05-31"},
+        {id:503,name:"TDS return Q1",status:"Pending",receivedBy:"Harsh",receivedDate:"",from:"2025-04-01",to:"2025-06-30"}
+      ]
+    }
+  ],
+  itr:[
+    {id:1,client:"Ambika Services",type:"ITR-3",mobile:"9876543210",pan:"ABCDE1234F",status:"Pending",check:{pan:false,aadhar:false,income:false}},
+    {id:2,client:"Vardhaman Enviro",type:"ITR-1",mobile:"9123456780",pan:"BCDEA2345G",status:"Completed",check:{pan:true,aadhar:true,income:true}},
+    {id:3,client:"Hunny Motors",type:"ITR-4",mobile:"9988776655",pan:"CDEAB3456H",status:"Pending",check:{pan:false,aadhar:false,income:false}},
+    {id:4,client:"Shreeji Enterprise",type:"ITR-2",mobile:"9012345678",pan:"DEABC4567I",status:"In Review",check:{pan:true,aadhar:false,income:true}},
+    {id:5,client:"Vertex Consultants",type:"ITR-1",mobile:"9001122334",pan:"EABCD5678J",status:"Pending",check:{pan:false,aadhar:false,income:false}}
+  ],
+  tds:[
+    {id:1,client:"Ambika Services",qtr:"Q1",status:"Pending"},
+    {id:2,client:"Vardhaman Enviro",qtr:"Q2",status:"Completed"},
+    {id:3,client:"Hunny Motors",qtr:"Q3",status:"Pending"},
+    {id:4,client:"Shreeji Enterprise",qtr:"Q4",status:"In Review"},
+    {id:5,client:"Vertex Consultants",qtr:"Q1",status:"Pending"}
+  ],
+  employees:[
+    {id:1,name:"Saista",done:14,pending:3},
+    {id:2,name:"Sam",done:9,pending:5},
+    {id:3,name:"Harsh",done:6,pending:8}
+  ],
+  activity:[
+    "Bank entry created for Ambika",
+    "Purchase entry completed for Vardhaman",
+    "TDS follow-up started for Vertex",
+    "ITR checklist updated for Hunny Motors",
+    "GST JV confirmed for Shreeji"
+  ]
+};
+
+let DATA = JSON.parse(JSON.stringify(BASE_DATA));
+
+// ---------- STORAGE ----------
+function loadStored(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      DATA = JSON.parse(raw);
+      document.getElementById("storage-label").textContent = "Local storage";
+    }
+  }catch(e){}
+}
+function saveStored(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify(DATA));
+    document.getElementById("storage-label").textContent = "Saved locally";
+    alert("Saved to localStorage");
+  }catch(e){
+    alert("Could not save to localStorage");
+  }
+}
+
+// ---------- HELPERS ----------
+function percent(done,total){ return !total ? 0 : Math.round(done/total*100); }
+
+function allTasks(){
+  const rows = [];
+  DATA.accounts.forEach(acc=>{
+    (acc.tasks||[]).forEach(t=>{
+      rows.push({
+        employee: acc.assigned || "",
+        party: acc.party,
+        task: t.name,
+        status: t.status,
+        receivedBy: t.receivedBy || "",
+        receivedDate: t.receivedDate || "",
+        from:t.from || "",
+        to:t.to || ""
+      });
+    });
+  });
+  return rows;
+}
+
+// ---------- DASHBOARD ----------
+function renderDashboard(){
+  const accTotal = DATA.accounts.length;
+  const accDone = DATA.accounts.filter(a=>a.status==="Completed").length;
+  document.getElementById("kpi-acc").textContent = accDone + "/" + accTotal;
+  document.getElementById("kpi-acc-bar").style.width = percent(accDone,accTotal)+"%";
+
+  const itrTotal = DATA.itr.length;
+  const itrDone = DATA.itr.filter(a=>a.status==="Completed").length;
+  document.getElementById("kpi-itr").textContent = itrDone + "/" + itrTotal;
+  document.getElementById("kpi-itr-bar").style.width = percent(itrDone,itrTotal)+"%";
+
+  const tdsTotal = DATA.tds.length;
+  const tdsDone = DATA.tds.filter(a=>a.status==="Completed").length;
+  document.getElementById("kpi-tds").textContent = tdsDone + "/" + tdsTotal;
+  document.getElementById("kpi-tds-bar").style.width = percent(tdsDone,tdsTotal)+"%";
+
+  const empCount = DATA.employees.length;
+  document.getElementById("kpi-emp").textContent = empCount;
+  const empDone = DATA.employees.reduce((s,e)=>s+e.done,0);
+  const empPending = DATA.employees.reduce((s,e)=>s+e.pending,0);
+  document.getElementById("kpi-emp-bar").style.width = percent(empDone,empDone+empPending)+"%";
+
+  const actDiv = document.getElementById("activityList");
+  actDiv.innerHTML = "";
+  DATA.activity.slice().reverse().forEach(text=>{
+    const row = document.createElement("div");
+    row.className = "list-item";
+    row.innerHTML = `<span>${text}</span>`;
+    actDiv.appendChild(row);
+  });
+
+  document.getElementById("summary-clients").textContent = DATA.accounts.length;
+  const pendingCount = allTasks().filter(t=>t.status==="Pending").length;
+  document.getElementById("summary-pending").textContent = pendingCount;
+}
+
+// ---------- ACCOUNTS ----------
+function renderAccounts(){
+  const tbody = document.getElementById("tblAccList");
+  tbody.innerHTML="";
+  DATA.accounts.forEach(acc=>{
+    const tr=document.createElement("tr");
+    const cls = acc.status==="Completed"?"status-completed":(acc.status==="Pending"?"status-pending":"status-review");
+    tr.innerHTML=`
+      <td>${acc.party}</td>
+      <td>${acc.assigned}</td>
+      <td class="${cls}">${acc.status}</td>
+      <td>${acc.notes||""}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // quick checklist display
+  const quick = document.getElementById("accChecklistQuick");
+  quick.innerHTML="";
+  DATA.accounts.forEach(acc=>{
+    const pending = (acc.tasks||[]).filter(t=>t.status==="Pending").length;
+    const div=document.createElement("div");
+    div.className="list-item";
+    div.innerHTML=`<div>
+      <b>${acc.party}</b>
+      <div class="small">${pending} pending task(s)</div>
+    </div>
+    <span class="tag">${acc.assigned||""}</span>`;
+    quick.appendChild(div);
+  });
+
+  // party select
+  const sel = document.getElementById("selTaskParty");
+  const oldVal = sel.value;
+  sel.innerHTML = "";
+  DATA.accounts.forEach(acc=>{
+    const opt=document.createElement("option");
+    opt.value = String(acc.id);
+    opt.textContent = acc.party;
+    sel.appendChild(opt);
+  });
+  if(oldVal) sel.value = oldVal;
+  if(!sel.value && DATA.accounts[0]) sel.value = String(DATA.accounts[0].id);
+  renderPartyTasks();
+}
+
+function renderPartyTasks(){
+  const sel = document.getElementById("selTaskParty");
+  const partyId = parseInt(sel.value || "0",10);
+  const acc = DATA.accounts.find(a=>a.id===partyId);
+  const tbody = document.getElementById("tblPartyTasks");
+  tbody.innerHTML="";
+  if(!acc) return;
+  (acc.tasks||[]).forEach(t=>{
+    const tr=document.createElement("tr");
+    const cls = t.status==="Completed"?"status-completed":"status-pending";
+    tr.innerHTML=`
+      <td><input class="input-small" value="${t.name||""}" data-field="name" /></td>
+      <td>
+        <select data-field="status">
+          <option value="Pending"${t.status==="Pending"?" selected":""}>Pending</option>
+          <option value="Completed"${t.status==="Completed"?" selected":""}>Completed</option>
+        </select>
+      </td>
+      <td>
+        <select data-field="receivedBy">
+          <option value=""></option>
+          ${EMPLOYEES.map(emp=>`<option value="${emp}"${t.receivedBy===emp?" selected":""}>${emp}</option>`).join("")}
+        </select>
+      </td>
+      <td><input class="input-small" placeholder="YYYY-MM-DD" value="${t.receivedDate||""}" data-field="receivedDate" /></td>
+      <td><input class="input-small" placeholder="YYYY-MM-DD" value="${t.from||""}" data-field="from" /></td>
+      <td><input class="input-small" placeholder="YYYY-MM-DD" value="${t.to||""}" data-field="to" /></td>
+      <td><button class="btn-ghost" data-action="remove">✕</button></td>
+    `;
+    tr.dataset.taskId = String(t.id);
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById("selTaskParty").addEventListener("change",renderPartyTasks);
+document.getElementById("tblPartyTasks").addEventListener("change",e=>{
+  const tr = e.target.closest("tr"); if(!tr) return;
+  const partyId = parseInt(document.getElementById("selTaskParty").value||"0",10);
+  const acc = DATA.accounts.find(a=>a.id===partyId); if(!acc) return;
+  const t = acc.tasks.find(x=>String(x.id)===tr.dataset.taskId); if(!t) return;
+  const field = e.target.dataset.field;
+  if(field){ t[field] = e.target.value; }
+});
+document.getElementById("tblPartyTasks").addEventListener("click",e=>{
+  const btn = e.target.closest("button[data-action='remove']"); if(!btn) return;
+  const tr = btn.closest("tr"); if(!tr) return;
+  const partyId = parseInt(document.getElementById("selTaskParty").value||"0",10);
+  const acc = DATA.accounts.find(a=>a.id===partyId); if(!acc) return;
+  acc.tasks = acc.tasks.filter(x=>String(x.id)!==tr.dataset.taskId);
+  renderAccounts(); renderPartyTasks(); renderReports(); renderDashboard();
+});
+
+document.getElementById("btnAccTaskAddRow").addEventListener("click",()=>{
+  const partyId = parseInt(document.getElementById("selTaskParty").value||"0",10);
+  const acc = DATA.accounts.find(a=>a.id===partyId);
+  if(!acc){ alert("No party selected"); return; }
+  if(!acc.tasks) acc.tasks = [];
+  acc.tasks.push({
+    id: Date.now(),
+    name:"",
+    status:"Pending",
+    receivedBy:"",
+    receivedDate:"",
+    from:"",
+    to:""
+  });
+  renderAccounts(); renderPartyTasks(); renderReports(); renderDashboard();
+});
+
+document.getElementById("btnAddAccount").addEventListener("click",()=>{
+  const party = prompt("Party name?"); if(!party) return;
+  const assigned = prompt("Assigned to? (Saista / Sam / Harsh)") || "";
+  const notes = prompt("Notes?") || "";
+  DATA.accounts.push({
+    id: Date.now(),
+    party,
+    assigned,
+    status:"Pending",
+    notes,
+    tasks:[]
+  });
+  DATA.activity.push("New account added: "+party);
+  renderAccounts(); renderReports(); renderDashboard();
+});
+
+document.getElementById("btnAddAccTask").addEventListener("click",()=>{
+  const party = prompt("For which party? (exact name)"); if(!party) return;
+  const acc = DATA.accounts.find(a=>a.party.toLowerCase()===party.toLowerCase());
+  if(!acc){ alert("Party not found"); return; }
+  const taskName = prompt("Task name (e.g. Sales entry Apr-Jun)?"); if(!taskName) return;
+  if(!acc.tasks) acc.tasks = [];
+  acc.tasks.push({
+    id: Date.now(),
+    name: taskName,
+    status:"Pending",
+    receivedBy:"",
+    receivedDate:"",
+    from:"",
+    to:""
+  });
+  DATA.activity.push("Task added for "+acc.party+": "+taskName);
+  renderAccounts(); renderPartyTasks(); renderReports(); renderDashboard();
+});
+
+// ---------- ITR ----------
+function renderItr(){
+  const tbody = document.getElementById("tblItr");
+  tbody.innerHTML="";
+  DATA.itr.forEach(it=>{
+    const cls = it.status==="Completed"?"status-completed":(it.status==="Pending"?"status-pending":"status-review");
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${it.client}</td>
+      <td>${it.type}</td>
+      <td>${it.mobile}</td>
+      <td>${it.pan}</td>
+      <td class="${cls}">${it.status}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const wrap = document.getElementById("itrChecklist");
+  wrap.innerHTML="";
+  DATA.itr.forEach(it=>{
+    const d=document.createElement("div");
+    d.className="card";
+    d.style.marginTop="6px";
+    d.innerHTML=`<div style="font-size:13px;font-weight:600">${it.client}</div>`;
+    const row=document.createElement("div");
+    row.className="checkbox-row";
+    [["pan","PAN"],["aadhar","Aadhaar"],["income","Income proof"]].forEach(([key,label])=>{
+      const lbl=document.createElement("label");
+      const cb=document.createElement("input");
+      cb.type="checkbox";
+      cb.checked = !!(it.check && it.check[key]);
+      cb.onchange=()=>{ it.check[key]=cb.checked; };
+      lbl.appendChild(cb);
+      lbl.append(" "+label);
+      row.appendChild(lbl);
+    });
+    d.appendChild(row);
+    wrap.appendChild(d);
+  });
+}
+
+document.getElementById("btnAddItr").addEventListener("click",()=>{
+  const client = prompt("Client name?"); if(!client) return;
+  const type = prompt("ITR type? (e.g. ITR-1)") || "ITR-1";
+  DATA.itr.push({
+    id: Date.now(),
+    client,
+    type,
+    mobile:"",
+    pan:"",
+    status:"Pending",
+    check:{pan:false,aadhar:false,income:false}
+  });
+  DATA.activity.push("New ITR added for "+client);
+  renderItr(); renderDashboard();
+});
+
+// ---------- TDS ----------
+function renderTds(){
+  const tbody=document.getElementById("tblTds");
+  tbody.innerHTML="";
+  DATA.tds.forEach(t=>{
+    const cls = t.status==="Completed"?"status-completed":(t.status==="Pending"?"status-pending":"status-review");
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${t.client}</td><td>${t.qtr}</td><td class="${cls}">${t.status}</td>`;
+    tbody.appendChild(tr);
+  });
+  const list=document.getElementById("tdsQuick");
+  list.innerHTML="";
+  DATA.tds.forEach(t=>{
+    const div=document.createElement("div");
+    div.className="list-item";
+    div.innerHTML=`<div><b>${t.client}</b><div class="small">Quarter ${t.qtr}</div></div>
+      <span class="tag">${t.status}</span>`;
+    list.appendChild(div);
+  });
+}
+
+document.getElementById("btnAddTds").addEventListener("click",()=>{
+  const client = prompt("Client name?"); if(!client) return;
+  const qtr = prompt("Quarter? (Q1/Q2/Q3/Q4)") || "Q1";
+  DATA.tds.push({id:Date.now(),client,qtr,status:"Pending"});
+  DATA.activity.push("TDS added for "+client+" ("+qtr+")");
+  renderTds(); renderDashboard();
+});
+
+// ---------- EMPLOYEES ----------
+function renderEmployees(){
+  const list=document.getElementById("empList");
+  const bars=document.getElementById("empBars");
+  list.innerHTML=""; bars.innerHTML="";
+  DATA.employees.forEach(e=>{
+    const total=e.done+e.pending;
+    const p=percent(e.done,total);
+    const li=document.createElement("div");
+    li.className="list-item";
+    li.innerHTML=`<div><b>${e.name}</b><div class="small">Done: ${e.done} • Pending: ${e.pending}</div></div>
+      <span class="tag">${p}%</span>`;
+    list.appendChild(li);
+
+    const wrap=document.createElement("div");
+    wrap.style.marginTop="6px";
+    wrap.innerHTML=`<div class="small">${e.name}</div>`;
+    const barOuter=document.createElement("div");
+    barOuter.className="progress";
+    const bar=document.createElement("div");
+    bar.className="progress-inner";
+    bar.style.width=p+"%";
+    barOuter.appendChild(bar);
+    wrap.appendChild(barOuter);
+    bars.appendChild(wrap);
+  });
+}
+
+// ---------- REPORTS ----------
+function renderReports(){
+  renderReportEmployee();
+  renderReportParty();
+  renderReportHead();
+  renderReportSearch();
+}
+
+// Employee-wise
+function renderReportEmployee(){
+  const tasks = allTasks();
+  const tbody = document.getElementById("tblRepEmp");
+  tbody.innerHTML="";
+  EMPLOYEES.forEach(emp=>{
+    const pending = tasks.filter(t=>t.status==="Pending" && (t.employee===emp || t.receivedBy===emp));
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${emp}</td>
+      <td>${pending.length}</td>
+      <td><button class="btn-ghost" data-emp="${emp}">View</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  // detail default: show all
+  const detailBody=document.getElementById("tblRepEmpDetail");
+  detailBody.innerHTML="";
+  tasks.filter(t=>t.status==="Pending").forEach(t=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${t.employee}</td>
+      <td>${t.party}</td>
+      <td>${t.task}</td>
+      <td>${t.status}</td>
+      <td>${t.receivedBy}</td>
+      <td>${t.receivedDate}</td>
+      <td>${t.from}</td>
+      <td>${t.to}</td>
+    `;
+    detailBody.appendChild(tr);
+  });
+}
+
+// click on employee
+document.getElementById("tblRepEmp").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-emp]"); if(!btn) return;
+  const emp=btn.dataset.emp;
+  const tasks = allTasks().filter(t=>t.status==="Pending" && (t.employee===emp || t.receivedBy===emp));
+  const body=document.getElementById("tblRepEmpDetail");
+  body.innerHTML="";
+  tasks.forEach(t=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${emp}</td>
+      <td>${t.party}</td>
+      <td>${t.task}</td>
+      <td>${t.status}</td>
+      <td>${t.receivedBy}</td>
+      <td>${t.receivedDate}</td>
+      <td>${t.from}</td>
+      <td>${t.to}</td>
+    `;
+    body.appendChild(tr);
+  });
+});
+
+// Party-wise
+function renderReportParty(){
+  const tbody=document.getElementById("tblRepParty");
+  tbody.innerHTML="";
+  DATA.accounts.forEach(acc=>{
+    const pending=(acc.tasks||[]).filter(t=>t.status==="Pending").length;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${acc.party}</td>
+      <td>${pending}</td>
+      <td><button class="btn-ghost" data-party="${acc.party}">View</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  renderReportPartyDetail(); // default all
+}
+
+function renderReportPartyDetail(partyName){
+  const body=document.getElementById("tblRepPartyDetail");
+  body.innerHTML="";
+  DATA.accounts.forEach(acc=>{
+    if(partyName && acc.party!==partyName) return;
+    (acc.tasks||[]).forEach(t=>{
+      if(t.status!=="Pending") return;
+      const tr=document.createElement("tr");
+      tr.innerHTML=`
+        <td>${acc.party}</td>
+        <td>${t.name}</td>
+        <td>${t.status}</td>
+        <td>${t.receivedBy||""}</td>
+        <td>${t.receivedDate||""}</td>
+        <td>${t.from||""}</td>
+        <td>${t.to||""}</td>
+      `;
+      body.appendChild(tr);
+    });
+  });
+}
+
+// party view click
+document.getElementById("tblRepParty").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-party]"); if(!btn) return;
+  const party=btn.dataset.party;
+  renderReportPartyDetail(party);
+});
+
+document.getElementById("repPartySearch").addEventListener("input",e=>{
+  const term=e.target.value.toLowerCase();
+  const rows=document.querySelectorAll("#tblRepParty tr");
+  rows.forEach(r=>{
+    if(!term){ r.style.display=""; return; }
+    r.style.display = r.textContent.toLowerCase().includes(term) ? "" : "none";
+  });
+});
+
+// Head-wise
+function renderReportHead(){
+  const headVal = (document.getElementById("repHeadSelect").value||"").toLowerCase();
+  const body=document.getElementById("tblRepHead");
+  body.innerHTML="";
+  const tasks = allTasks();
+  tasks.forEach(t=>{
+    const name = (t.task||"").toLowerCase();
+    let match=false;
+    if(headVal==="sales" && name.includes("sales")) match=true;
+    else if(headVal==="purchase" && name.includes("purchase")) match=true;
+    else if(headVal==="commission" && name.includes("commission")) match=true;
+    else if(headVal==="bank" && name.includes("bank")) match=true;
+    else if(headVal==="ledger" && name.includes("ledger")) match=true;
+    else if(headVal==="gst" && name.includes("gst")) match=true;
+    else if(headVal==="itr" && name.includes("itr")) match=true;
+    else if(headVal==="tds" && name.includes("tds")) match=true;
+    if(!match || t.status!=="Pending") return;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${headVal.toUpperCase()}</td>
+      <td>${t.party}</td>
+      <td>${t.task}</td>
+      <td>${t.status}</td>
+      <td>${t.employee}</td>
+      <td>${t.receivedBy}</td>
+      <td>${t.from}</td>
+      <td>${t.to}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+document.getElementById("repHeadSelect").addEventListener("change",renderReportHead);
+
+// Smart search
+function renderReportSearch(){
+  const term = (document.getElementById("repSearchTerm")?.value||"").toLowerCase();
+  const statusFilter = (document.getElementById("repSearchStatus")?.value||"all");
+  const body=document.getElementById("tblRepSearch");
+  body.innerHTML="";
+  allTasks().forEach(t=>{
+    const hay = (t.party+" "+t.task+" "+t.employee+" "+t.receivedBy).toLowerCase();
+    if(term && !hay.includes(term)) return;
+    if(statusFilter!=="all" && t.status!==statusFilter) return;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${t.party}</td>
+      <td>${t.task}</td>
+      <td>${t.status}</td>
+      <td>${t.employee}</td>
+      <td>${t.receivedBy}</td>
+      <td>${t.receivedDate}</td>
+      <td>${t.from}</td>
+      <td>${t.to}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+document.getElementById("repSearchTerm").addEventListener("input",renderReportSearch);
+document.getElementById("repSearchStatus").addEventListener("change",renderReportSearch);
+
+// Export helpers
+function tableHtmlFor(view){
+  let table;
+  if(view==="employee") table = document.querySelector("#report-employee table:last-of-type");
+  else if(view==="party") table = document.querySelector("#report-party table:last-of-type");
+  else if(view==="head") table = document.querySelector("#report-head table");
+  else if(view==="search") table = document.querySelector("#report-search table");
+  if(!table) return "";
+  return "<html><head><meta charset='utf-8'></head><body>"+table.outerHTML+"</body></html>";
+}
+function exportCurrentTable(view, type){
+  const html = tableHtmlFor(view);
+  if(!html){ alert("No data to export"); return; }
+  if(type==="word"){
+    const blob = new Blob([html], {type:"application/msword"});
+    const url = URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download="report_"+view+".doc";
+    a.click();
+    URL.revokeObjectURL(url);
+  }else if(type==="pdf"){
+    const win = window.open("","_blank");
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    win.print();
+  }
+}
+
+// ---------- NAVIGATION ----------
+document.querySelectorAll(".nav button[data-section]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const sec = btn.dataset.section;
+    document.querySelectorAll(".nav button[data-section]").forEach(b=>b.classList.toggle("active",b===btn));
+    document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===sec));
+    if(sec==="reports"){
+      setTimeout(()=>{
+        // default employee view
+        switchReportView("employee");
+      },0);
+    }
+  });
+});
+
+function switchReportView(view){
+  document.querySelectorAll("#reportTabs button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  document.getElementById("report-employee").style.display = view==="employee"?"block":"none";
+  document.getElementById("report-party").style.display = view==="party"?"block":"none";
+  document.getElementById("report-head").style.display = view==="head"?"block":"none";
+  document.getElementById("report-search").style.display = view==="search"?"block":"none";
+}
+
+document.querySelectorAll("#reportTabs button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    switchReportView(btn.dataset.view);
+  });
+});
+
+// sub nav clicks for reports
+document.querySelectorAll(".nav-sub button[data-report-view]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const view = btn.dataset.reportView;
+    document.querySelector(".nav button[data-section='reports']").click();
+    switchReportView(view);
+  });
+});
+
+// ---------- GLOBAL SEARCH ----------
+document.getElementById("globalSearch").addEventListener("input",e=>{
+  const term=e.target.value.toLowerCase();
+  const rows=document.querySelectorAll("tbody tr");
+  rows.forEach(r=>{
+    if(!term){ r.style.opacity="1"; return; }
+    r.style.opacity = r.textContent.toLowerCase().includes(term)? "1":"0.25";
+  });
+});
+
+// ---------- SAVE BUTTON ----------
+document.getElementById("btnSave").addEventListener("click",saveStored);
+
+// ---------- INIT ----------
+loadStored();
+renderDashboard();
+renderAccounts();
+renderItr();
+renderTds();
+renderEmployees();
+renderReports();
+</script>
+</body>
+</html>
+"""
+
+path = Path("/mnt/data/softledger_full_reports.html")
+path.write_text(html, encoding="utf-8")
+str(path)
